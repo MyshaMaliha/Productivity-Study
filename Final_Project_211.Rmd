@@ -1,0 +1,76 @@
+---
+title: "Final_Project_211"
+author: "Mysha Maliha"
+date: "2026-04-30"
+output:
+  word_document: default
+  html_document: default
+---
+```{r}
+library(readxl)
+library(ggplot2)
+library(dplyr)
+```
+
+```{r}
+df <- read_excel("~/DATA-211/Data_Files/Planned Vs Productive Hours.xlsx")
+```
+
+
+```{r}
+df$`Pre-Planned` <- trimws(df$`Pre-Planned`)
+
+# Separate the two groups
+planned     <- df$`Productive Hours`[df$`Pre-Planned` == "Yes"]
+not_planned <- df$`Productive Hours`[df$`Pre-Planned` == "No"]
+
+# Quick look at the means
+mean(planned)       # should be around 6
+mean(not_planned)   # should be around 2
+
+```
+
+$\mu_{P}:$ Mean Productive Hours on Planned days
+$\mu_{NP}:$ Mean Productive Hours on Non-Planned days 
+H_0 (Null): There is no difference in mean productive hours between planned and non-planned days.
+H_a (Alternative): Planned days have a different mean productive hours than non-planned days.
+
+$H_0: \mu_{P} =\mu_{NP}$ vs $H_a: \mu_{P}>\mu_{NP}$
+Test method: Welch's Independent Two-Sample t-test
+```{r}
+
+# Both p-values came back > 0.05 so we're good to proceed
+# Using Welch's t-test since the variances aren't equal
+t.test(planned, not_planned, var.equal = FALSE)
+```
+Reject the null hypotheses since p< 0.0001 is far below the significance level \alpha = 0.05; we reject H_0. There is strong statistical evidence that planned days produce significantly more productive hours.
+
+```{r}
+# Clean column names (remove trailing spaces and handle special characters)
+colnames(df) <- c("Date", "Day_of_Week", "Pre_Planned", "Productive_Hours")
+
+# Convert Date to proper Date format
+df$Date <- as.Date(df$Date)
+
+# Graph 1: Time Series of Productive Hours 
+ggplot(df, aes(x = Date, y = Productive_Hours)) +
+  geom_line(color = "skyblue", size = 1) +
+  geom_point(color = "skyblue", size = 2) +
+  labs(title = "Productive Hours Over Time",
+       x = "Date",
+       y = "Productive Hours") +
+  theme_minimal()
+
+# Graph 2: Average Productive Hours by Planning Status
+df_summary <- df %>%
+  group_by(Pre_Planned) %>%
+  summarize(Avg_Hours = mean(Productive_Hours))
+
+ggplot(df_summary, aes(x = Pre_Planned, y = Avg_Hours, fill = Pre_Planned)) +
+  geom_bar(stat = "identity", width = 0.6) +
+  scale_fill_manual(values = c("No" = "orange", "Yes" = "green")) +
+  labs(title = "Average Productive Hours: Pre-Planned vs Not                       Pre-Planned",
+       x = "Was the Day Pre-Planned?",
+       y = "Average Productive Hours") +
+  theme_minimal()
+```
